@@ -2,20 +2,68 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>SAFE Home Index</title>
+  <title>SAFE Home Index – Home</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    body { background: #f3f8ff; }
+    .container {
+      max-width: 600px; background: #fff;
+      border-radius: 20px; padding: 52px 24px 36px 24px;
+      margin: 48px auto; box-shadow: 0 4px 30px #d5e1f6;
+      text-align: center;
+    }
+    .logo {
+      display: block;
+      margin: 0 auto;
+      height: 140px;
+      border-radius: 14px;
+      box-shadow: 0 2px 20px #bed6fa;
+    }
+    .project-title {
+      font-size: 2.5em; font-weight: bold;
+      color: #254490; letter-spacing:0.03em;
+      margin: 26px 0 8px 0;
+      text-align:center;
+    }
+    .desc {
+      margin-bottom:26px; margin-top:10px;
+      color: #39588c; font-size:1.11em;
+    }
+    .card-group {
+      display: flex; gap: 28px; flex-wrap: wrap;
+      justify-content: center; margin-top:30px;
+    }
+    a.card {
+      background: #f0f5ff; color: #254490; font-weight: 600;
+      text-decoration: none; border-radius: 13px;
+      padding: 24px 34px; margin: 6px 0;
+      box-shadow: 0 2px 12px #d6e6fe;
+      font-size: 1.15em; transition: box-shadow .2s, background .18s;
+      display: inline-block; text-align: center; min-width:170px;
+    }
+    a.card:hover {
+      box-shadow: 0 2px 28px #b1c8ed;
+      background:#e6f1ff; color: #2262d4;
+    }
+    @media (max-width:800px) {
+      .card-group{flex-direction:column; align-items:center;}
+      .container{width:98vw;}
+    }
+  </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo">
-      <h1>SAFE Home Index</h1>
-      <p>Real Estate Price Prediction & Flood Risk Management</p>
-    </header>
-
-    <a href="{{ url_for('predict_price') }}" class="card">🏠 Predict House Price</a>
-    <a href="{{ url_for('predict_flood') }}" class="card">🌊 Flood Risk Detection</a>
-    <a href="{{ url_for('detect_anomalies') }}" class="card">⚡ Detect Anomalies</a>
+<div class="container">
+  <img src="{{ url_for('static', filename='logo.png') }}" alt="SAFE Home Logo" class="logo">
+  <div class="project-title">SAFE HOME INDEX</div>
+  <div class="desc">
+    A modern tool for<br>
+    <b>Real Estate Price Prediction</b> – <b>Flood Risk Detection</b> – <b>Market Anomaly Analysis</b>
   </div>
+  <div class="card-group">
+    <a href="{{ url_for('predict_price') }}" class="card">🏠 House Price Prediction</a>
+    <a href="{{ url_for('predict_flood') }}" class="card">🌊 Flood Risk Detection</a>
+    <a href="{{ url_for('anomalies') }}" class="card">🧭 Price Anomalies</a>
+  </div>
+</div>
 </body>
 </html>

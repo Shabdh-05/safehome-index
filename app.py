@@ -1,164 +1,198 @@
 import os
-import io
-import base64
 import pandas as pd
-import matplotlib.pyplot as plt
-from flask import Flask, render_template, request
+import numpy as np
+import re
+from flask import Flask, render_template, request, flash
 from sklearn.model_selection import train_test_split
-from sklearn.ensemble import RandomForestRegressor, RandomForestClassifier
-from sklearn.metrics import mean_squared_error, r2_score, accuracy_score, classification_report
+from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+from sklearn.metrics import accuracy_score, mean_squared_error, r2_score
 
 app = Flask(__name__)
+app.secret_key = "super_secret"
 
-# -------------------------
-# Load Real Estate Data
-# -------------------------
-df_real = None
-for sep in [",", "\t", ";"]:
-    temp = pd.read_csv("Real Estate.csv", sep=sep)
-    if temp.shape[1] > 1:
-        df_real = temp
-        break
+def clean_columns(df):
+    df.columns = df.columns.str.strip().str.lower().str.replace(' ', '_').str.replace('-', '_')
+    return df
 
-# Clean column names
-df_real.columns = df_real.columns.str.strip().str.lower().str.replace(" ", "_")
-df_real.rename(columns={
-    "x1_transaction_date": "transaction_date",
-    "x2_house_age": "house_age",
-    "x3_distance_to_mrt_station": "mrt_distance",
-    "x4_number_of_convenience_stores": "convenience_stores",
-    "x5_latitude": "latitude",
-    "x6_longitude": "longitude",
-    "y_house_price_of_unit_area": "house_price"
-}, inplace=True)
-
-print("Renamed Columns in Real Estate CSV:")
-print(df_real.columns.tolist())
-
-X = df_real.drop("house_price", axis=1)
-y = df_real["house_price"]
-
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-
-price_model = RandomForestRegressor(n_estimators=150, random_state=42)
-price_model.fit(X_train, y_train)
-
-y_pred = price_model.predict(X_test)
-mse = mean_squared_error(y_test, y_pred)
-r2 = r2_score(y_test, y_pred)
-
-# -------------------------
-# Load Flood dataset
-# -------------------------
+##### FLOOD DATA - TAB-SEPARATED!
 df_flood = pd.read_csv("flood.csv", sep="\t")
-df_flood.columns = df_flood.columns.str.strip().str.lower().str.replace(" ", "_")
+df_flood = clean_columns(df_flood)
+# Find/rename flood risk column
+for col in df_flood.columns:
+    if re.fullmatch(r'flood[_\s]*risk|floodprobability', col):
+        df_flood = df_flood.rename(columns={col: 'flood_risk'})
+print("Flood CSV columns:", list(df_flood.columns))
 
-print("Renamed Columns in Flood CSV:")
-print(df_flood.columns.tolist())
+FLOOD_TARGET = "flood_risk"
+FLOOD_FEATURES = [c for c in df_flood.columns if c != FLOOD_TARGET]
+Xf = df_flood[FLOOD_FEATURES]
+yf_raw = df_flood[FLOOD_TARGET]
+if not set(np.unique(yf_raw)).issubset({0,1}):
+    yf = (yf_raw >= 0.5).astype(int)
+else:
+    yf = yf_raw.astype(int)
 
-Xf = df_flood.drop("flood_risk", axis=1)
-yf = df_flood["flood_risk"]
-
-Xf_train, Xf_test, yf_train, yf_test = train_test_split(Xf, yf, test_size=0.2, random_state=42)
-flood_model = RandomForestClassifier(n_estimators=150, random_state=42)
+Xf_train, Xf_test, yf_train, yf_test = train_test_split(
+    Xf, yf, test_size=0.2, random_state=42
+)
+flood_model = RandomForestClassifier(n_estimators=200, random_state=42)
 flood_model.fit(Xf_train, yf_train)
+flood_acc = accuracy_score(yf_test, flood_model.predict(Xf_test))
 
-yf_pred = flood_model.predict(Xf_test)
-flood_acc = accuracy_score(yf_test, yf_pred)
+##### REAL ESTATE DATA - TAB-SEPARATED!
+df_house = pd.read_csv("realestate.csv", sep="\t")
+df_house = clean_columns(df_house)
+print('House CSV columns:', list(df_house.columns))
 
-# -------------------------
-# Routes
-# -------------------------
+rename_dict = {}
+for c in df_house.columns:
+    l = c.lower().replace('-', '_').replace(' ', '_')
+    if re.search(r'trans.*date', l): rename_dict[c] = 'transaction_date'
+    elif re.search(r'house.*age', l): rename_dict[c] = 'house_age'
+    elif re.search(r'mrt.*station|mrt_distance', l): rename_dict[c] = 'mrt_distance'
+    elif 'convenience' in l: rename_dict[c] = 'convenience_stores'
+    elif 'lat' in l: rename_dict[c] = 'latitude'
+    elif 'lon' in l: rename_dict[c] = 'longitude'
+    elif 'price' in l: rename_dict[c] = 'house_price'
+df_house = df_house.rename(columns=rename_dict)
+print("Final House CSV columns:", list(df_house.columns))
+
+HOUSE_FEATS = [
+    "transaction_date", "house_age", "mrt_distance",
+    "convenience_stores", "latitude", "longitude"
+]
+HOUSE_TARGET = "house_price"
+Xh = df_house[HOUSE_FEATS]
+yh = df_house[HOUSE_TARGET]
+Xh_train, Xh_test, yh_train, yh_test = train_test_split(
+    Xh, yh, test_size=0.2, random_state=42)
+house_model = RandomForestRegressor(n_estimators=200, random_state=42)
+house_model.fit(Xh_train, yh_train)
+mse = mean_squared_error(yh_test, house_model.predict(Xh_test))
+r2 = r2_score(yh_test, house_model.predict(Xh_test))
+
+def compute_safe_index(price, flood_prob):
+    idx = 0.5 * (1 - flood_prob) + 0.5 * (min(1, price / 200))
+    return round(100 * idx)
+
 @app.route("/")
 def index():
     return render_template("index.html")
 
-@app.route("/predict", methods=["GET", "POST"])
-def predict_price():
-    if request.method == "POST":
-        # Convert date (YYYY-MM-DD) to numeric (e.g. year + month/100 for simplicity)
-        transaction_date = request.form.get("transaction_date")
-        year, month, _ = map(int, transaction_date.split("-"))
-        transaction_date_num = year + month / 12.0
-
-        # Collect other features
-        house_age = float(request.form.get("house_age"))
-        mrt_distance = float(request.form.get("mrt_distance"))
-        convenience_stores = float(request.form.get("convenience_stores"))
-        latitude = float(request.form.get("latitude"))
-        longitude = float(request.form.get("longitude"))
-
-        # Arrange in correct order for model
-        features = [
-            transaction_date_num,
-            house_age,
-            mrt_distance,
-            convenience_stores,
-            latitude,
-            longitude
-        ]
-
-        # Predict
-        pred = price_model.predict([features])[0]
-
-        return render_template(
-            "predict.html",
-            prediction=round(pred, 2),
-            mse=mse,
-            r2=r2
-        )
-
-    return render_template("predict.html")
-
 @app.route("/flood", methods=["GET", "POST"])
 def predict_flood():
+    prediction = None
+    prob = None
+    input_values = {c: "" for c in FLOOD_FEATURES}
     if request.method == "POST":
-        features = [float(request.form.get(col)) for col in Xf.columns]
-        pred = flood_model.predict([features])[0]
-        risk = "High Flood Risk ⚠️" if pred == 1 else "Low Flood Risk ✅"
-        return render_template("flood.html", prediction=risk, accuracy=flood_acc, Xf=Xf)
-    return render_template("flood.html", Xf=Xf)
+        try:
+            for c in FLOOD_FEATURES:
+                input_values[c] = request.form.get(c, "")
+            feats = [float(input_values[c]) for c in FLOOD_FEATURES]
+            pred = flood_model.predict([feats])[0]
+            prob = float(flood_model.predict_proba([feats])[0][1])
+            prediction = "High Flood Risk ⚠️" if pred == 1 else "Low Flood Risk ✅"
+        except Exception as e:
+            flash(f"Flood prediction error: {str(e)}", "danger")
+    return render_template(
+        "flood.html",
+        FLOOD_FEATURES=FLOOD_FEATURES,
+        input_values=input_values,
+        prediction=prediction,
+        prob=round(prob,3) if prob is not None else None,
+        accuracy=round(flood_acc,3)
+    )
+
+@app.route("/predict", methods=["GET", "POST"])
+def predict_price():
+    result = {}
+    input_r = {k: "" for k in HOUSE_FEATS}
+    flood_val = {}
+    form_valid = True
+    real_feats = []
+
+    if request.method == "POST":
+        try:
+            for k in HOUSE_FEATS:
+                inp_val = request.form.get(k, "")
+                if k == "transaction_date" and inp_val:
+                    # Expect yyyy-mm-dd or yyyy-mm
+                    try:
+                        parts = inp_val.split('-')
+                        year = float(parts[0])
+                        month = float(parts[1]) if len(parts) > 1 else 1
+                        day = float(parts[2]) if len(parts) > 2 else 1
+                        # Fractional representation: year + (month-1)/12 + (day-1)/365
+                        td_num = year + (month - 1) / 12 + (day - 1) / 365
+                        real_feats.append(td_num)
+                    except Exception:
+                        form_valid = False
+                        flash("Invalid date format, expected yyyy-mm-dd", "danger")
+                    input_r[k] = inp_val
+                else:
+                    input_r[k] = inp_val
+                    if inp_val != "":
+                        real_feats.append(float(inp_val))
+                    else:
+                        form_valid = False
+                        flash(f"Missing value for {k.replace('_',' ').capitalize()}", "danger")
+            if not form_valid:
+                raise ValueError("Form validation failed")
+            base_price = float(house_model.predict([real_feats])[0])
+
+            for f in FLOOD_FEATURES:
+                flood_val[f] = float(request.form.get(f, df_flood[f].mean()))
+            flood_feats = [flood_val[f] for f in FLOOD_FEATURES]
+            flood_prob = float(flood_model.predict_proba([flood_feats])[0][1])
+
+            penalty = 0.4
+            adjusted_price = base_price * (1 - penalty * flood_prob)
+            relation_text = f"Adjusted Price = Base Price × (1 - {int(penalty*100)}% × Flood Probability)"
+            result = {
+                "base_price": round(base_price,2),
+                "flood_prob": round(flood_prob,3),
+                "penalty_pct": int(penalty*100),
+                "adjusted_price": round(adjusted_price,2),
+                "relation_text": relation_text,
+                "safe_index": compute_safe_index(adjusted_price, flood_prob)
+            }
+        except Exception as e:
+            flash(f"Prediction error: {str(e)}", "danger")
+    return render_template(
+        "predict.html",
+        HOUSE_FEATS=HOUSE_FEATS,
+        FLOOD_FEATURES=FLOOD_FEATURES,
+        input_r=input_r,
+        flood_val=flood_val,
+        result=result,
+        mse=round(mse,2),
+        r2=round(r2,2)
+    )
 
 @app.route("/anomalies")
-def detect_anomalies():
-    preds = price_model.predict(X)
-    residuals = y - preds
-    df_real["predicted_price"] = preds
-    df_real["error"] = residuals.abs()
+def anomalies():
+    preds = house_model.predict(Xh)
+    errors = np.abs(yh - preds)
+    anom_thresh = np.percentile(errors, 95)
+    anomalies = df_house.loc[errors >= anom_thresh, HOUSE_FEATS + [HOUSE_TARGET]].copy()
+    anomalies["predicted_price"] = preds[errors >= anom_thresh]
+    anomalies["error"] = errors[errors >= anom_thresh]
+    return render_template(
+        "anomalies.html",
+        records=anomalies.round(2).to_dict(orient='records')
+    )
 
-    anomalies = df_real.sort_values("error", ascending=False).head(5)
-
-    # Plot
-    img = io.BytesIO()
-    plt.figure(figsize=(6, 4))
-    plt.scatter(y, preds, alpha=0.7, label="Data")
-    plt.scatter(anomalies["house_price"], anomalies["predicted_price"], color="red", label="Anomalies")
-    plt.xlabel("Actual Price")
-    plt.ylabel("Predicted Price")
-    plt.legend()
-    plt.title("Predicted vs Actual with Anomalies Highlighted")
-    plt.grid(True)
-    plt.savefig(img, format="png")
-    img.seek(0)
-    plot_url = base64.b64encode(img.getvalue()).decode()
-
-    return render_template("anomalies.html",
-                           anomalies=anomalies[["house_age", "mrt_distance", "convenience_stores", "house_price", "predicted_price", "error"]].to_dict(orient="records"),
-                           img_base64=plot_url)
-
-@app.route("/analyze", methods=["POST"])
-def analyze():
-    issue = request.form.get("issue_description")
-    root_cause_analysis = [
-        "Why 1: Market demand fluctuations.",
-        "Why 2: Location proximity to schools/transport.",
-        "Why 3: Economic trends influencing real estate.",
-        "Why 4: Data inconsistency in dataset.",
-        "Why 5: Model limitations in capturing rare cases."
+@app.route("/root_cause", methods=["GET", "POST"])
+def root_cause():
+    why_chain = [
+        "Why 1: Price not properly discounted for high flood risk in certain areas.",
+        "Why 2: Unique cases with unusual feature combinations.",
+        "Why 3: Flood risk data distribution skew.",
+        "Why 4: Possibly location or amenity information is imperfect.",
+        "Why 5: Model unable to generalize to rare outlier conditions."
     ]
-    return render_template("root_cause_analysis.html", issue_description=issue,
-                           root_cause_analysis=root_cause_analysis, mse=mse, r2=r2)
+    return render_template("root_cause.html", why_chain=why_chain)
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port)
+    app.run(host="0.0.0.0", port=port, debug=True)

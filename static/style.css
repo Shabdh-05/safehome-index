@@ -1,140 +1,138 @@
-/* ---------- Global Styles ---------- */
 body {
-  font-family: 'Poppins', sans-serif;
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  color: #fff;
+  font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+  background: #f3f8ff !important;
+  color: #283456;
   margin: 0;
-  padding: 0;
-  min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
 }
-
-/* ---------- Container ---------- */
 .container {
-  max-width: 900px;
-  width: 90%;
-  margin: auto;
-  padding: 30px 20px;
-  text-align: center;
-  backdrop-filter: blur(15px);
-  background: rgba(0, 0, 0, 0.3);
+  max-width: 980px;
+  background: #fff;
   border-radius: 20px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
-  position: relative;
+  padding: 38px 25px 26px 25px;
+  margin: 38px auto;
+  box-shadow: 0 4px 30px #d5e1f6;
 }
-
-/* ---------- Remove unwanted default links ---------- */
-a {
-  text-decoration: none;
-  color: inherit;
-}
-a:visited, a:active, a:focus {
-  text-decoration: none;
-  color: inherit;
-}
-
-/* ---------- Header ---------- */
-header img {
-  width: 120px;
-  height: auto;
-  margin-bottom: 15px;
-  transition: transform 0.3s ease;
-  display: block;
-  margin-left: auto;
-  margin-right: auto;
-}
-header img:hover {
-  transform: rotate(-10deg) scale(1.1);
-}
-
 header h1 {
-  font-size: 2.8rem;
-  margin-bottom: 10px;
-  text-align: center;
+  color: #254490;
+  font-size: 2.2rem;
   font-weight: 700;
+  margin-bottom: 8px;
 }
-
-
-header p {
-  font-size: 1.2rem;
-  color: #e0e0e0;
-  margin-bottom: 30px;
+header div {
+  color: #6382b6;
+  font-size: 1.08em;
+  margin-bottom: 16px;
 }
-
-/* ---------- Cards ---------- */
-.card {
-  display: inline-block;
-  margin: 15px;
-  padding: 25px 40px;
-  background: rgba(255,255,255,0.1);
-  border-radius: 20px;
-  text-decoration: none;
-  color: #fff;
-  font-size: 1.3rem;
-  font-weight: 500;
-  transition: all 0.4s ease;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.3);
-  border: 1px solid rgba(255,255,255,0.2);
+.flash {
+  background: #edebf7;
+  padding: 10px 14px;
+  border-radius: 7px;
+  color: #33416c;
+  margin-bottom: 12px;
 }
-
-.card:hover {
-  background: rgba(255,255,255,0.25);
-  transform: translateY(-10px) scale(1.05);
-  box-shadow: 0 12px 30px rgba(0,0,0,0.5);
-}
-
-/* ---------- Result/Prediction Box ---------- */
 .result {
-  margin-top: 30px;
-  padding: 20px;
+  background: #f7fafe;
+  padding: 17px 21px 13px 21px;
   border-radius: 15px;
-  background: rgba(0,0,0,0.5);
-  font-size: 1.2rem;
-  box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+  box-shadow: 0 2px 13px #e8eefc;
+  margin-top: 32px;
+  color: #283456;
 }
-
-/* ---------- Input Fields ---------- */
-input[type="text"], input[type="number"], input[type="date"] {
-  width: 80%;
-  padding: 10px 15px;
-  margin: 10px 0;
-  border-radius: 10px;
-  border: none;
-  outline: none;
-  font-size: 1rem;
-  transition: all 0.3s ease;
+.safe-index {
+  color: #2262d4;
 }
-
-input[type="text"]:focus, input[type="number"]:focus, input[type="date"]:focus {
-  box-shadow: 0 0 15px rgba(255,255,255,0.5);
+a.card {
+  background: #f0f5ff;
+  color: #254490;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 13px;
+  padding: 19px 28px;
+  margin: 8px 0;
+  box-shadow: 0 2px 8px #d6e6fe;
+  font-size: 1.17em;
+  transition: box-shadow .2s;
+  display: inline-block;
 }
-
-/* ---------- Buttons ---------- */
-button {
-  padding: 12px 25px;
-  margin-top: 15px;
-  font-size: 1.1rem;
-  font-weight: 500;
-  color: #fff;
-  background: #667eea;
-  border: none;
+a.card:hover {
+  box-shadow: 0 2px 28px #b1c8ed;
+  background: #e6f1ff;
+}
+.card-group { display: flex; gap: 28px; flex-wrap: wrap; justify-content: center; }
+.cards-grid { display: flex; flex-wrap: wrap; gap: 32px; justify-content: center; margin-bottom: 26px; }
+.card-input {
+  background: #f0f5ff;
+  border-radius: 14px;
+  padding: 23px 21px 14px 21px;
+  flex: 1 1 255px;
+  min-width: 210px;
+  max-width: 320px;
+  margin: 0 4px 13px 4px;
+  box-shadow: 0 2px 16px #eaf1fa;
+  border: 1px solid #dde7f3;
+}
+.card-input label {
+  font-size: 1.08rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #2666ca;
+  display: block;
+}
+.card-input input[type="number"],
+.card-input input[type="date"] {
+  width: 90%;
+  padding: 11px 12px;
+  font-size: 1.06rem;
+  margin-bottom: 4px;
+  border-radius: 7px;
+  border: 1px solid #c9dbf4;
+  background: #fbfdff;
+  color: #282e3f;
+}
+.card-input input[type="range"] {
+  width: 90%;
+  margin: 0;
+}
+.icon-label {
+  font-size: 1.23em;
+  vertical-align: middle;
+  margin-right: 5px;
+  color: #5a6bc4;
+}
+.inline-hint {
+  font-size: 0.97em;
+  color: #7383a3;
+  margin-bottom: 3px;
+}
+.card-title-top {
+  font-size: 1.09em;
+  letter-spacing: 0.01em;
+  font-weight: 700;
+  color: #5287d8;
+  margin-bottom: 14px;
+  text-align: left;
+}
+.predict-btn {
+  background: #3e82fc;
+  color: white;
+  font-size: 1.08em;
+  font-weight: 600;
+  box-shadow: 0 3px 11px #bed6fa;
   border-radius: 12px;
+  width: 96%;
+  margin: 0 auto;
+  padding: 13px 0;
+  border: none;
+  margin-top: 18px;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: background 0.18s;
 }
-
-button:hover {
-  background: #5a67d8;
-  transform: scale(1.05);
-  box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+.predict-btn:hover {
+  background: #2262d4;
 }
-
-/* ---------- Anomalies Plot ---------- */
-img.plot-img {
-  margin-top: 20px;
-  border-radius: 15px;
-  max-width: 100%;
-  box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+@media (max-width:980px) {
+  .container { width: 98vw; }
+  .card-group { flex-direction: column; align-items: center; }
+  .cards-grid { flex-direction: column; align-items: center; }
+  .card-input { width: 98%; }
 }

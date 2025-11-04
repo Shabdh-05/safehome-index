@@ -1,68 +1,108 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
-    <title>Anomalies Detection</title>
+    <title>Price Anomalies – SAFE Home Index</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+      body { background:#f3f8ff; }
+      .container { max-width:940px; background:#fff; border-radius:20px; padding:33px 28px 20px 28px; margin:42px auto; box-shadow:0 4px 30px #d5e1f6; text-align: center;}
+      h1 { color:#254490; font-size:2em; margin-bottom:18px; }
+      .desc {color:#3e5f8f;margin-bottom:18px;}
+      canvas { margin:32px auto 14px auto; display:block; }
+      table { margin:25px auto; width:97%; border-collapse:collapse; }
+      th, td { padding:8px 10px; border-bottom:1px solid #e8e8fa;}
+      th { background:#f0f5ff;font-weight:700;color:#254490;}
+      tr.anomaly { background: #fff4f0; color: #b84030; }
+      .back-btn { display: inline-block; background: #fff; color: #2262d4; border: 1.5px solid #bed6fa; border-radius: 12px; font-size: 1em; font-weight: 500; margin: 32px 0 10px 0; padding: 12px 32px; transition: background .14s; text-align:center;}
+      .back-btn:hover { background: #f0f5ff; text-decoration:none;}
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-
 <body>
-    <div class="container">
-        <header>
-            <h1>Top Anomalies in Predictions</h1>
-        </header>
-
-        {% if anomalies %}
-        <table>
-            <tr>
-                <th>House Age</th>
-                <th>MRT Distance</th>
-                <th>Convenience Stores</th>
-                <th>Actual Price</th>
-                <th>Predicted Price</th>
-                <th>Error</th>
-            </tr>
-            {% for row in anomalies %}
-            <tr>
-                <td>{{ row.house_age }}</td>
-                <td>{{ row.mrt_distance }}</td>
-                <td>{{ row.convenience_stores }}</td>
-                <td>{{ row.house_price }}</td>
-                <td>{{ row.predicted_price }}</td>
-                <td>{{ row.error }}</td>
-            </tr>
-            {% endfor %}
-        </table>
-        {% endif %}
-
-        <img class="plot-img" src="data:image/png;base64,{{ img_base64 }}">
-    </div>
-
-</body>
-
-</html>
 <div class="container">
-    <header>
-        <h1>Detected Anomalies</h1>
-    </header>
-
-    {% if anomalies %}
-    <table>
-        <tr>
-            {% for col in anomalies[0].keys() %}
-            <th>{{ col }}</th>
-            {% endfor %}
-        </tr>
-        {% for row in anomalies %}
-        <tr>
-            {% for value in row.values() %}
-            <td>{{ value }}</td>
-            {% endfor %}
-        </tr>
+    <h1>Price Anomalies</h1>
+    <div class="desc">
+      The chart below shows a comparison of <b>actual price</b> and <b>model predicted price</b>.<br>
+      <span style="color:#b84030;">Red points show detected anomalies</span> (top 5% error), blue points are normal.
+    </div>
+    <canvas id="anomalyChart" width="860" height="340"></canvas>
+    <script>
+      // Prepare chart data: actual price X, predicted price Y, anomalies highlighted
+      let allData = [
+        {% for record in records %}
+          {actual: {{ record['house_price'] }}, predicted: {{ record['predicted_price'] }}, anomaly: {{ 1 if record['error'] >= records|map(attribute='error')|max * 0.95 else 0 }} },
         {% endfor %}
-    </table>
-    {% endif %}
+      ];
+      // Compute threshold
+      let maxErr = Math.max(...allData.map(r => Math.abs(r.actual - r.predicted)));
+      let threshold = maxErr * 0.95;
+      let normal = allData.filter(r => Math.abs(r.actual - r.predicted) < threshold);
+      let anomalies = allData.filter(r => Math.abs(r.actual - r.predicted) >= threshold);
 
-    <img class="plot-img" src="data:image/png;base64,{{ img_base64 }}">
+      let chartData = {
+        datasets: [
+          {
+            label: "Normal",
+            data: normal.map(r => ({x:r.actual, y:r.predicted})),
+            pointBackgroundColor: '#3e82fc',
+            pointBorderColor: '#3e82fc',
+            backgroundColor:'#3e82fc',
+            pointRadius: 5,
+          },
+          {
+            label: "Anomaly",
+            data: anomalies.map(r => ({x:r.actual, y:r.predicted})),
+            pointBackgroundColor: '#e04531',
+            pointBorderColor: '#e04531',
+            backgroundColor:'#e04531',
+            pointRadius: 7,
+          }
+        ]
+      };
+
+      new Chart(document.getElementById('anomalyChart'), {
+        type: 'scatter',
+        data: chartData,
+        options: {
+          scales: {
+            x: {title: {display:true, text:'Actual Price'}},
+            y: {title: {display:true, text:'Predicted Price'}}
+          },
+          plugins: {
+            legend: { display:true, labels: {boxWidth:18,font:{size:15}} }
+          }
+        }
+      });
+    </script>
+
+    <table>
+      <tr>
+        <th>Transaction Date</th>
+        <th>House Age</th>
+        <th>MRT Distance</th>
+        <th>Stores</th>
+        <th>Latitude</th>
+        <th>Longitude</th>
+        <th>Actual Price</th>
+        <th>Predicted Price</th>
+        <th>Error</th>
+      </tr>
+      {% for record in records %}
+      <tr class="{{ 'anomaly' if record.error >= records|map(attribute='error')|max * 0.95 else '' }}">
+        <td>{{ record.transaction_date }}</td>
+        <td>{{ record.house_age }}</td>
+        <td>{{ record.mrt_distance }}</td>
+        <td>{{ record.convenience_stores }}</td>
+        <td>{{ record.latitude }}</td>
+        <td>{{ record.longitude }}</td>
+        <td>{{ record.house_price }}</td>
+        <td>{{ record.predicted_price }}</td>
+        <td>{{ record.error }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <a href="{{ url_for('index') }}" class="back-btn">← Go Back to Home</a>
 </div>
+</body>
+</html>
